@@ -264,6 +264,8 @@ def collect_libs(binaries: list[Path], cuda_home: Path, libdir: Path) -> list[st
 
 
 def install_python(out: Path, archive: Path) -> None:
+    # pip runs with cwd=out; relative interpreter paths would resolve twice.
+    out = out.resolve()
     pyroot = out / "python"
     pyroot.mkdir(parents=True, exist_ok=True)
     # The standalone archive already carries its top-level python/ directory.
