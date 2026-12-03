@@ -295,12 +295,14 @@ def install_python(out: Path, archive: Path) -> None:
 
 
 def write_metadata(out: Path, args: argparse.Namespace, libs: list[str], version: str) -> None:
-    cuda_full = run([str(Path(args.cuda_home) / "bin" / "nvcc"), "--version"]).stdout
+    cuda_full = subprocess.run([str(Path(args.cuda_home) / "bin" / "nvcc"), "--version"],
+                               check=True, text=True, capture_output=True).stdout
     m = re.search(r"release (\d+\.\d+)", cuda_full)
     cuda = m.group(1) if m else "unknown"
     commit = os.environ.get("GITHUB_SHA", "")
     if not commit and (REPO / ".git").exists():
-        commit = run(["git", "rev-parse", "HEAD"], cwd=REPO).stdout.strip()
+        commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=REPO,
+                                check=True, text=True, capture_output=True).stdout.strip()
     data = {
         "version": version,
         "tag": args.tag,
