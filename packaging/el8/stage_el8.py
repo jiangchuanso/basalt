@@ -266,7 +266,8 @@ def collect_libs(binaries: list[Path], cuda_home: Path, libdir: Path) -> list[st
 def install_python(out: Path, archive: Path) -> None:
     pyroot = out / "python"
     pyroot.mkdir(parents=True, exist_ok=True)
-    run(["tar", "-xzf", str(archive), "-C", str(pyroot), "--strip-components=1"])
+    # The standalone archive already carries its top-level python/ directory.
+    run(["tar", "-xzf", str(archive), "-C", str(out)])
     py = pyroot / "bin" / "python3"
     if not py.is_file():
         sys.exit(f"stage_el8: {py} is missing from the standalone CPython archive")
