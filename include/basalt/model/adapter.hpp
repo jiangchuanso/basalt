@@ -6,6 +6,7 @@
 #pragma once
 
 #include "basalt/core/checkpoint_regions.hpp"
+#include "basalt/core/window_clock.hpp"
 #include "basalt/core/window_parts.hpp"
 #include "basalt/kernels/cpu/pool.hpp"
 #include "basalt/kernels/sampler.hpp"
@@ -262,8 +263,9 @@ public:
     virtual int max_verify_window() const { return max_window(); }
     /// True when the last decode_window ran uncaptured: its time is not what a window of its shape costs.
     virtual bool window_cold() const { return false; }
-    /// The running totals behind a window's time (core/window_parts.hpp); false when the model keeps none.
-    virtual bool window_parts(core::WindowParts& parts) const { (void) parts; return false; }
+    /// The running totals behind a window's time (core/window_parts.hpp); false when the model keeps none.  The
+    /// default reports the shared window clock (core/window_clock.hpp), so every model reports its window's parts.
+    virtual bool window_parts(core::WindowParts& parts) const { core::window_clock::fill(parts); return true; }
     /// Host milliseconds the last decode_window spent capturing and instantiating CUDA graphs; its time less these is what
     /// a window of its shape costs once captured.
     virtual double window_capture_ms() const { return 0.0; }
@@ -275,8 +277,10 @@ public:
     /// drafts `chance[0..n)` (one plus the drafts it keeps); the draft policy then only weighs a lookup proposal against
     /// them. 0: the policy picks the length from the drafts' stated chances.
     virtual int own_window(const float* chance, int n) const { (void) chance; (void) n; return 0; }
-    /// Whether the engine may fill a window with prompt-lookup drafts (CommonOptions::suffix_draft) in place of the
-    /// drafter's: any window's rows are verified the same way, so only speed changes.
+    /// Whether the engine may fill a window with host-supplied drafts (prompt-lookup via CommonOptions::suffix_draft,
+    /// or grammar-forced continuations via Guard::refine_drafts) in place of or after the drafter's: any window's rows
+    /// are verified the same way, so only speed changes. Sessions returning false receive grammar draft pruning only
+    /// by design, never forced appends.
     virtual bool copy_drafts() const { return false; }
     /// Starts `n` drafts (at most max_window() - 1) after `anchor`, the token at position `pos`. The rows of the last window
     /// before `pos` were accepted.
@@ -477,20 +481,6 @@ public:
     virtual int planned_spec(const program::CommonOptions& o) const;
     /// The flags the quality gate starts this model with, space separated.
     virtual const char* quality_flags() const { return ""; }
-    /// The model's name as a community benchmark row records it, for the pack whose metadata is `gguf_kv`; empty for a
-    /// model that has none.
-    virtual const char* model_name(const core::Json& gguf_kv) const {
-        (void) gguf_kv;
-        return "";
-    }
-    /// The KV cache format a community benchmark row runs this model with when it takes no int8; empty: its default.
-    virtual const char* community_kv() const { return ""; }
-    /// The quant label of a community row when the pack's name carries none (its name ends in no format word), for the
-    /// pack whose metadata is `meta`; empty: "unknown".
-    virtual const char* community_quant(const core::Json& meta) const {
-        (void) meta;
-        return "";
-    }
     /// The widest window the gate scores on this model; 0 takes what the request asks.
     virtual int quality_window() const { return 1; }
     /// The most slots the model batches: each slot's window takes at least one row of a batch window. A start asking for
