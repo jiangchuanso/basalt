@@ -198,6 +198,9 @@ public:
     /// The fewest rows of such a chunk that read beside the windows; a shorter chunk is read on the serving thread between
     /// rounds (a model that reads it as decode windows on the windows' scratch).
     virtual int prefill_beside_rows() const { return 1; }
+    /// The fewest rows of a read beside running slots that goes in chunks between their rounds; a shorter read is one
+    /// part (it stalls the running slots about as long as a chunk and its windows would). 0: every read follows the grid.
+    virtual int64_t prefill_between_min_rows() const { return 0; }
     /// A text read can return at a committed boundary, keeping the session's KV, running state and draft context.
     virtual bool prefill_yieldable() const { return false; }
     /// True when prefill_chunk accepts mixed text + PrefillImageSpan blocks in a single call.
@@ -289,8 +292,10 @@ public:
     virtual void set_control_vector(bool on) { (void) on; }
     /// Whether a slot's request may carry a logit bias beside other slots' windows (each slot's own bias applies to its windows).
     virtual bool slot_logit_bias() const { return false; }
-    /// Draws the token of row `row` of the last decoded window again under `bias` (n_vocab floats): the grammar's mask.
-    virtual Result resample_row(int row, const float* bias, int32_t& token) { (void) row; (void) bias; (void) token; return {Status::NotImplemented, "this model cannot draw again"}; }
+    /// Draws the token of row `row` of the last decoded window again under optional packed bitmask `allow_mask`
+    /// (`(n_vocab + 31) / 32` words; bit 0 bans) and optional per-token `bias` (`n_vocab` floats, overriding the
+    /// session's active logit bias for this draw; pass `nullptr` to keep it).
+    virtual Result resample_row(int row, const uint32_t* allow_mask, const float* bias, int32_t& token) { (void) row; (void) allow_mask; (void) bias; (void) token; return {Status::NotImplemented, "this model cannot draw again"}; }
     /// The rows a decode window may hold; 1 when the session drafts nothing.
     virtual int max_window() const { return 1; }
     /// The rows a teacher-forced verify window (ppl= / score=) may hold, including all rows copy_logits() can read;
@@ -375,6 +380,7 @@ public:
         full_segments = 0;
         return cells_bytes(positions);
     }
+    virtual std::vector<size_t> park_prefault_sizes(int64_t) const { return {}; }
     virtual Result save_park_cells(std::vector<core::ConversationKv>& kv, int64_t positions, core::ConversationSegmentPool*) {
         return save_cells(kv, positions);
     }

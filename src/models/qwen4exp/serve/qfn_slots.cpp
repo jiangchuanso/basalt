@@ -264,13 +264,14 @@ bool QfnEngine::slot_running_restored(int b, int64_t pos, const uint8_t* head, s
 }
 
 // the cells: each stage's layers in turn, the main card's first, then the draft layer's
-size_t QfnEngine::slot_cells_bytes(int b, int64_t positions, size_t* full_segments) {
+size_t QfnEngine::slot_cells_bytes(int b, int64_t positions, size_t* full_segments, std::vector<size_t>* segments) {
     size_t n = 0;
     for (size_t k = 0; k <= stages.size(); ++k) {
         const basalt::core::SessionState& u = stage_state(k, b);
         for (int64_t j = 0; j < u.qsa_alloc; ++j)
-            n += basalt::core::conversation_kv_bytes(u.qsa_states[u.qsa_ord0 + j], g, positions, true, full_segments);
+            n += basalt::core::conversation_kv_bytes(u.qsa_states[u.qsa_ord0 + j], g, positions, true, full_segments, segments);
     }
+    // The draft snapshot is saved afresh without the warm pool: count its bytes, never credit warm segments.
     if (draft_cells()) n += basalt::core::conversation_kv_bytes(mtp.kv_state(), g, positions, false);
     return n;
 }
@@ -593,8 +594,20 @@ bool QfnEngine::read_finish(int b, std::vector<uint32_t>& hist, int64_t& hist_to
     reading_.erase(b);
     sp.set_ple_warm(nullptr, 0, 0, 0);
     if (!drive.d.usage.empty() && stages.empty() && !sp.route_hist_take(hist, hist_tokens)) hist.clear();
+    return read_release(hist, true, e);
+}
+
+// Between two chunks of a read with other slots' windows between them: the chunk's loan goes back and the prompt path lets go
+// of the slot's view, as at the read's end, but the read stays open: the next chunk's slot_read takes the view again, the
+// drafters keep the prompt they learned at its first part, and the read keeps its buffers of its own for that chunk.
+bool QfnEngine::read_pause(std::string& e) {
+    sp.set_ple_warm(nullptr, 0, 0, 0);
+    return read_release({}, false, e);
+}
+
+bool QfnEngine::read_release(const std::vector<uint32_t>& hist, bool release_own, std::string& e) {
     QfnRead rd(*this, nullptr, nullptr, 0);
-    const bool ok = rd.finish(hist, e);
+    const bool ok = rd.finish(hist, e, release_own);
     sp.set_session(ss);
     for (auto& st : stages) st->sp.set_session(st->ss);
     if (mtp_on) mtp.set_ple_session(&ss);

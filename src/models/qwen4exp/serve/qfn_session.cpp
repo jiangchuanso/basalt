@@ -309,17 +309,16 @@ Result QfnSession::copy_logits(int row, float* out) {
     return {};
 }
 
-Result QfnSession::resample_row(int row, const float* bias, int32_t& token) {
+Result QfnSession::resample_row(int row, const uint32_t* allow_mask, const float* bias, int32_t& token) {
+    const size_t n_words = allow_mask != nullptr ? ((size_t) e_.n_vocab + 31u) / 32u : 0u;
     if (solo_now()) {
         std::string err;
-        const std::vector<float> b(bias, bias + e_.n_vocab);
-        if (!e_.ver.resample_row(row, e_.solo_pos_, b, token, err)) return {Status::Error, err};
+        if (!e_.ver.resample_row(row, e_.solo_pos_, allow_mask, n_words, bias, token, err)) return {Status::Error, err};
         return {};
     }
     if (row < 0 || row >= rows_) return {Status::Error, "qwen4exp: a draw outside the slot's window"};
-    const std::vector<float> b(bias, bias + e_.n_vocab);
     std::string err;
-    if (!e_.ver.resample_row(r0_ + row, pos0_, b, token, err)) return {Status::Error, err};
+    if (!e_.ver.resample_row(r0_ + row, pos0_, allow_mask, n_words, bias, token, err)) return {Status::Error, err};
     e_.win_out[r0_ + row] = token;
     return {};
 }
@@ -399,6 +398,12 @@ size_t QfnSession::park_cells_bytes(int64_t positions, size_t& full_segments) co
     return e_.slot_cells_bytes(b_, positions, &full_segments);
 }
 
+std::vector<size_t> QfnSession::park_prefault_sizes(int64_t positions) const {
+    std::vector<size_t> sizes;
+    (void) e_.slot_cells_bytes(b_, positions, nullptr, &sizes);
+    return sizes;
+}
+
 Result QfnSession::save_park_cells(std::vector<basalt::core::ConversationKv>& kv, int64_t positions,
                                   basalt::core::ConversationSegmentPool* pool) {
     std::string err;
@@ -444,6 +449,15 @@ Result QfnSession::set_history(const int32_t* tokens, int64_t n) {
 
 // ---- the prompt
 
+// While other slots decode, a prompt reads in chunks on the serving thread and their windows run between the chunks (as
+// deepseek41's past its grid), each chunk's loan going back before them (read_pause). The prompt path lends the expert
+// cache's tail and the CPU pool the windows use, so a chunk never reads beside them on another thread. With a layer split,
+// a peer card or a K/V format whose windows run solo, a read stays one part, and so does one of two chunks or less
+// (prefill_between_min_rows): its stall is about a split read's longest anyway (measured: 1.3 s against ~1.8 s for 16K).
+int QfnSession::prefill_window_rows() const {
+    return e_.o.batch > 1 && e_.stages.empty() && !e_.turns && !e_.peer.valid() ? kBetweenRows : 0;
+}
+
 // Positions [pos, pos + n) read into the slot, on the main card (or across the cards): the prompt path's buffers are
 // lent from the expert cache for the part and stay lent until end_prompt, while the read goes on in more parts.
 Result QfnSession::prefill_chunk(const basalt::model::PrefillRequest& r) {
@@ -455,7 +469,11 @@ Result QfnSession::prefill_chunk(const basalt::model::PrefillRequest& r) {
     if (!reading_ && !e_.drive.d.usage.empty() && e_.stages.empty()) e_.sp.route_hist_reset();   // counts this prompt's routing for the usage seed
     reading_ = true;
     const int64_t stopped = e_.slot_read(b_, r, err, this);
-    if (stopped == 0) return {};
+    if (stopped == 0) {
+        // windows run before the next chunk on the whole expert cache: the loan goes back
+        if (r.between && r.rows_after > 0 && !e_.read_pause(err)) return {Status::Error, err};
+        return {};
+    }
     if (stopped == 2) return {Status::Refused, err};
     if (r.stop && r.stop()) return {};   // the engine ends a cancelled read
     return {Status::Error, err};
@@ -480,6 +498,7 @@ void QfnSession::end_prompt() {
 Result QfnSession::round_begin(int running) {
     std::string err;
     if (!e_.round_begin(running, err)) return {Status::Error, err};
+    e_.round_ran_ = true;
     return {};
 }
 
