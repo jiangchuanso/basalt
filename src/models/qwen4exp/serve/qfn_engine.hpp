@@ -517,6 +517,8 @@ private:
     bool home_given_up(int64_t live, std::string& e);
     bool vram_command(const std::string& cmd, std::string& e, bool for_sleep, std::string* reply = nullptr);
     int64_t cache_floor_slots();
+    int64_t lend_floor_slots(const PfPart& p, int64_t chunk, const basalt::core::ExpertCache& cache);
+    int64_t split_floor_slots();
     basalt::program::KvCeiling kv_ceiling_fit();
     int64_t kv_ceiling();
     void kv_ceiling_note();
@@ -548,10 +550,8 @@ private:
     /// Slot b's drafter ring set, on its first use (its admission, else a read or a window): room for it out of the expert
     /// cache's budget first, at the bytes the allocation takes on the device.
     bool df_rings(int b, std::string& e);
-    /// The batch windows' graphs captured at the start, so no round captures (QfnSession::window_rows_class trims a
-    /// round's draft rows down to a captured count): every row count up to kBatchGraphDense, then multiples of
-    /// kBatchGraphStep up to the verifier's rows, while the VRAM left stays above the reserve.
-    static constexpr int kBatchGraphDense = 64, kBatchGraphStep = 16;
+    /// The batch windows' bucketed graphs captured at the start (Verifier::batch_graph_bucket: 1..32, step 8 to 64,
+    /// step 16 past 64), while the VRAM left stays above the reserve.
     bool batch_graphs_warm = false;
     void warm_batch_graphs();
     /// Slot 0 reads two internal prompts through the real read path, one a full chunk and a one-row tail, one of an odd half chunk, so the
@@ -580,6 +580,7 @@ private:
     /// the side's own version: its cache holds every expert of its layers and its verifier runs the zero-doorbell windows
     bool side_all_resident(const KvSide& sd);
     int resident_peers_side(const KvSide& sd, const basalt::core::SessionState& self);
+    int peers_with_cells(const KvSide& sd, const basalt::core::SessionState& self);
     bool kv_fit_side(const KvSide& sd, basalt::core::SessionState& s, int64_t cells, std::string& e, bool shrink = true, int64_t min_cells = -1);
     bool kv_release_side(const KvSide& sd, basalt::core::SessionState& s, int64_t cells, std::string& e, bool regrow = true, bool to_zero = false);
     bool cache_regrow_side(const KvSide& sd, std::string& e);
