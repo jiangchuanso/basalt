@@ -854,10 +854,12 @@ private:
     // 512), 0 when it does not: NVFP4 (40) in the zero-doorbell graph; MXFP8 (46) in every window, the tiles being its
     // decode kernels (the device-planned tail's and the host-planned windows' groups too)
     int tile_type(int64_t l) const;
+    int tile_format(int64_t l) const;   // the layer's tile format whatever the residency (tile_type's, before the all-resident gate)
     // the zero-doorbell graph's routed experts of layer l on the tiles
     bool tile_layer(int64_t l) const { return ar_on() && tile_type(l) != 0; }
     float* hit_xs_ = nullptr;
     void* hit_scratch_ = nullptr;
+    void* v8_descs_ = nullptr;    // Exl3ExpertDesc[n_layers * n_expert] for v8 per-expert PAIR1 layers (null when uniform)
     float *head_mixed_ = nullptr, *head_inj_ = nullptr, *head_logits_ = nullptr;
     // head split: CUDA0 computes rows [0, hs_rows_), the peer the rest; hs_rows_ 0 means no split
     int hs_rows_ = 0, hs_dev_ = -1;
