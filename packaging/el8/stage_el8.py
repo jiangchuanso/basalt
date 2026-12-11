@@ -47,7 +47,7 @@ PYTHON_PINS = {
     },
 }
 
-EXECUTABLES = ("basalt", "basalt-bench", "basalt-probe", "basalt-vision")
+EXECUTABLES = ("basalt", "basalt-bench", "basalt-vision")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py")
 FILES = ("requirements.txt", "LICENSE", "THIRD_PARTY_LICENSES", "README.md")
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs")
@@ -109,7 +109,7 @@ for python/bin/python3; CPython 3.12 and every wheel from requirements.txt are
 inside the archive. Nothing is downloaded at run time.
 
 WHAT IS BUNDLED
-  bin/      the four release executables, with an $ORIGIN/../lib rpath
+  bin/      the three release executables, with an $ORIGIN/../lib rpath
   lib/      cudart, cuBLAS, libstdc++ and libgomp from the EL8 build
   python/   standalone CPython 3.12.15 with numpy, jinja2, regex, pyyaml,
             tqdm, pillow, pypdf and psutil installed

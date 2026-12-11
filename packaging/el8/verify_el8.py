@@ -26,7 +26,7 @@ OS_LIBS = re.compile(
     r"libudev\.so\.[0-9]+|libnss_[A-Za-z0-9_-]+\.so\.2)$")
 DRIVER_LIBS = re.compile(r"^(libcuda\.so\.1|libnvidia-.*\.so.*|libnvcuvid\.so\.[0-9]+)$")
 REQUIRED = (
-    "bin/basalt", "bin/basalt-bench", "bin/basalt-probe", "bin/basalt-vision",
+    "bin/basalt", "bin/basalt-bench", "bin/basalt-vision",
     "serve", "data/profiles", "requirements.txt", "BUILD.json", "DEPLOY.txt",
     "SYSTEM-LIBS.txt", "verify-el8.py", "python/bin/python3", ".venv/bin/python",
 )
