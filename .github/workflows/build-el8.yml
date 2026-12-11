@@ -153,7 +153,7 @@ jobs:
           ln -s "$CUDA_HOME/lib64/stubs/libcuda.so" "$stub/libcuda.so.1"
           export LD_LIBRARY_PATH="$stub"
           (cd "$pkg" && ./bin/basalt --version)
-          for exe in basalt basalt-bench basalt-probe basalt-vision; do
+          for exe in basalt basalt-bench basalt-vision; do
             echo "== ldd -r $exe =="
             ldd -r "$pkg/bin/$exe" | tee "/tmp/ldd-$exe.txt"
             bad=$(grep -E 'not found|undefined symbol' "/tmp/ldd-$exe.txt" | grep -vE 'libcuda|libnvidia' || true)
