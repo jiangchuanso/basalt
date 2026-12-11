@@ -895,6 +895,7 @@ target_link_libraries(core PUBLIC model_file artifact platform warnings ${_gpu_r
 
 add_executable(basalt-device src/models/qwen4exp/plan/device_main.cpp)
 target_link_libraries(basalt-device PRIVATE core)
+basalt_ship_to_bin(basalt-device)   # basalt-bench measures host-to-device speed through it; an unpacked release needs it beside the bench
 
 if(BASALT_MODEL_QWEN4EXP)
 add_executable(basalt-load src/models/qwen4exp/plan/load_main.cpp)
@@ -1992,7 +1993,7 @@ endif()
 # INT8 KV storage vs a host reference and vs the FP16 path (GPU, synthetic, no model).
 add_executable(kv_q8_parity tests/models/qwen4exp/kernels/kv_q8_parity.cpp)
 target_include_directories(kv_q8_parity PRIVATE ${_gpu_include_directories})
-target_link_libraries(kv_q8_parity PRIVATE model_qwen4exp_kernels ${_gpu_runtime_target})
+target_link_libraries(kv_q8_parity PRIVATE model_qwen4exp_kernels model_qwen4exp_prefill ${_gpu_runtime_target})
 basalt_gpu_test(NAME kv_q8_parity COMMAND kv_q8_parity)
 
 # Decode attention for a few queries vs qsa_decode_attn_batch + the gate, bitwise (GPU, synthetic, no model).
