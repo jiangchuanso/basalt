@@ -28,7 +28,7 @@ needs a compute capability 12.0 card. Each archive gets a `.sha256` sidecar.
 ## What is in an archive
 
 The normal release layout (`bin/`, `serve/`, `tools/`, `data/`, `docs/`,
-`requirements.txt`, the licences) plus:
+`pyproject.toml`, `uv.lock`, generated `requirements.txt`, the licences) plus:
 
 - `lib/`: cudart, cuBLAS, cuBLASLt, `libstdc++` and `libgomp` collected from the
   built binaries. The executables carry an `$ORIGIN/../lib` rpath, so the host
