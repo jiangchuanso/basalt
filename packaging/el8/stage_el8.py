@@ -25,6 +25,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 import urllib.request
 from pathlib import Path
 
@@ -49,7 +50,7 @@ PYTHON_PINS = {
 
 EXECUTABLES = ("basalt", "basalt-bench", "basalt-vision")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py")
-FILES = ("requirements.txt", "LICENSE", "THIRD_PARTY_LICENSES", "README.md")
+FILES = ("pyproject.toml", "LICENSE", "THIRD_PARTY_LICENSES", "README.md")
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs")
 SKIP_DIRS = {"__pycache__", "tests", "img", "community", "assets"}
 SKIP_SUFFIXES = (".pyc",)
@@ -159,6 +160,17 @@ def fetch_python(target: str, cache: Path) -> Path:
     return archive
 
 
+def project_dependencies() -> list[str]:
+    with (REPO / "pyproject.toml").open("rb") as fh:
+        project = tomllib.load(fh)
+    dependencies = project.get("project", {}).get("dependencies")
+    if not isinstance(dependencies, list) or not dependencies:
+        sys.exit("stage_el8: pyproject.toml has no project.dependencies")
+    if not all(isinstance(dependency, str) for dependency in dependencies):
+        sys.exit("stage_el8: pyproject.toml project.dependencies must contain strings")
+    return dependencies
+
+
 def copy_payload(out: Path) -> list[Path]:
     for name in EXECUTABLES:
         src = REPO / "bin" / name
@@ -187,6 +199,10 @@ def copy_payload(out: Path) -> list[Path]:
             dest = out / path.relative_to(REPO)
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(path, dest)
+    (out / "requirements.txt").write_text(
+        "\n".join(project_dependencies()) + "\n",
+        encoding="utf-8",
+    )
     return [out / "bin" / name for name in EXECUTABLES]
 
 
