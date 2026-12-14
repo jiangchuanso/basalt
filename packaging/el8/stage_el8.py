@@ -50,7 +50,8 @@ PYTHON_PINS = {
 
 EXECUTABLES = ("basalt", "basalt-bench", "basalt-vision")
 TOOLS = ("tools/tokenizer.py", "tools/model_file.py", "tools/migrations/config_v1_to_v2.py")
-FILES = ("pyproject.toml", "uv.lock", "LICENSE", "THIRD_PARTY_LICENSES", "README.md")
+FILES = ("pyproject.toml", "uv.lock", "data/flags.toml", "LICENSE",
+         "THIRD_PARTY_LICENSES", "README.md")
 TREES = ("serve", "data/profiles", "data/draft-vocab", "data/bench", "docs")
 SKIP_DIRS = {"__pycache__", "tests", "img", "community", "assets"}
 SKIP_SUFFIXES = (".pyc",)

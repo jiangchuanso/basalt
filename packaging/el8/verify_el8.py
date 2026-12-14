@@ -27,8 +27,8 @@ OS_LIBS = re.compile(
 DRIVER_LIBS = re.compile(r"^(libcuda\.so\.1|libnvidia-.*\.so.*|libnvcuvid\.so\.[0-9]+)$")
 REQUIRED = (
     "bin/basalt", "bin/basalt-bench", "bin/basalt-vision",
-    "serve", "data/profiles", "requirements.txt", "uv.lock", "BUILD.json",
-    "DEPLOY.txt",
+    "serve", "data/flags.toml", "data/profiles", "requirements.txt", "uv.lock",
+    "BUILD.json", "DEPLOY.txt",
     "SYSTEM-LIBS.txt", "verify-el8.py", "python/bin/python3", ".venv/bin/python",
 )
 RUNTIMES = ("libcudart.so", "libcublas.so", "libcublasLt.so", "libstdc++.so.6", "libgomp.so.1")
