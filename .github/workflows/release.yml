@@ -30,6 +30,8 @@ env:
 
 jobs:
   build:
+    # Fork-only -el8 tags are built by build-el8.yml; this workflow would add unsigned normal archives to them.
+    if: ${{ !endsWith(github.event.release.tag_name || inputs.tag, '-el8') }}
     strategy:
       fail-fast: false
       matrix:
@@ -115,6 +117,7 @@ jobs:
 
   upload:
     needs: build
+    if: ${{ !endsWith(github.event.release.tag_name || inputs.tag, '-el8') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

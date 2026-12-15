@@ -3,7 +3,8 @@
 The upstream release archives are built on Ubuntu 24.04 and need glibc 2.38.
 These fork-only archives are built in an `almalinux:8` container and run on
 hosts with glibc 2.28 or newer: CentOS 8, RHEL 8, AlmaLinux 8, UOS V20 1070 and
-Kylin V10. They are attached to a release by the `Build Basalt EL8` workflow.
+Kylin V10. They are attached to a release by the `Build Basalt EL8` workflow;
+the standard `release` workflow skips tags ending in `-el8`.
 
 ## Build
 
