@@ -50,7 +50,7 @@ always wins. It prints one `[server] auto` line, where `ram-experts` is the `res
 | Setting | Rule |
 | --- | --- |
 | `peer-exclusive` | Flash-Next only. On only with a peer card, when the full expert set does not fit in free RAM but the set without the peer's share does |
-| `resident` | Flash-Next only. Free RAM above the safety floor, capped at the experts the GPUs do not hold. When the copy is page-locked, its whole arena (the experts, the adaptive swaps' free places and the prompt path's lend region) is also capped at 45% of the machine's total RAM: the cap packs the hottest experts first, and keeps the lend region when the cap holds the whole set and the experts run on one card (a peer start pins the experts and places alone) |
+| `resident` | Flash-Next only. Free RAM above the safety floor, capped at the experts the GPUs do not hold. On Windows and WSL2, when the copy is page-locked, its whole arena (the experts, the adaptive swaps' free places and the prompt path's lend region) is also capped at 45% of the machine's total RAM: the cap packs the hottest experts first, and keeps the lend region when the cap holds the whole set and the experts run on one card (a peer start pins the experts and places alone) |
 | `pool-affinity` | `auto` |
 | `pool-workers` | physical cores minus the host thread; on hybrid CPUs, P-cores minus one plus the E-cores, and the first decode windows measure that count against the one with half the E-cores and keep the faster of the two (one info line names it; Inkling 2 Mini runs the half-E-core count unmeasured) |
 
@@ -130,7 +130,7 @@ namespace, supply its `namespace` alongside its `name`. The server offers only t
 | `gpu` | entry | `"0"`, `"0,1"`, `"all"` | GPU 0 alone | Cards, numbered as `nvidia-smi`. The first is the main card; `all` is every visible card in order. Unset with more cards visible: one warning at start. `basalt` and `basalt-bench` take it too. [GPUs](gpus.md) |
 | `gpu-mode` | entry | `"peer"`, `"split"`, `"pool"` (server only); `"tensor"` parses but every model refuses it | none | What the cards do together. Required when `gpu` names two or more cards, an error with one. `basalt` and `basalt-bench` take it too. [GPUs](gpus.md#modes) |
 | `gpu-share` | entry | `"3,1"` | by the mode | Relative shares, one positive number per card in the order of `gpu`. `basalt` and `basalt-bench` take it too. [GPUs](gpus.md#shares) |
-| `peer-reserve-mib` | engine | MiB | 600 | VRAM the second card keeps free after its experts and prompt buffers. Raise it when the start says the peer's buffers do not fit. [GPUs](gpus.md#two-16-gb-cards) |
+| `peer-reserve-mib` | engine | MiB, or a list | 600 | VRAM each peer card keeps free (a list gives one value per peer, in `gpu` order) after its experts and prompt buffers. Raise it when the start says the peer's buffers do not fit. [GPUs](gpus.md#two-16-gb-cards) |
 
 ## Context and KV cache
 
